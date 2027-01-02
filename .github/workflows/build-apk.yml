@@ -14,7 +14,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Unzip project
-        run: unzip -o Laborbook-v8-GitHub.zip -d project
+        run: unzip -o laborbook_github_capacitor_starter.zip -d project
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -22,17 +27,26 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Gradle 8.7
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
+      - name: Install npm packages
+        working-directory: project
+        run: npm install
+
+      - name: Add Android platform
+        working-directory: project
+        run: npx cap add android
+
+      - name: Copy web files into Android
+        working-directory: project
+        run: npx cap sync android
 
       - name: Build Debug APK
-        working-directory: project
-        run: gradle assembleDebug --no-daemon -Pandroid.useAndroidX=true -Pandroid.enableJetifier=true
+        working-directory: project/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Laborbook-v8-APK
-          path: project/app/build/outputs/apk/debug/app-debug.apk
+          name: Laborbook-APK
+          path: project/android/app/build/outputs/apk/debug/app-debug.apk
